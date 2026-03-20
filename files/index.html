@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MR App">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0B1F3A">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Metapharsic · MR App</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+
+
+
+
+  :root {
+    --navy: #0B1F3A;
+    --navy2: #0F2847;
+    --navy3: #162F52;
+    --teal: #00C9B1;
+    --teal2: #00A896;
+    --white: #EFF6FF;
+    --muted: #6B8DB5;
+    --card: #112240;
+    --border: #1D3A63;
+    --red: #FF4E6A;
+    --amber: #FFB800;
+    --green: #00D46A;
+    --purple: #9B7FFF;
+    --safe: env(safe-area-inset-bottom, 0px);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; background:var(--navy); color:var(--white); font-family:'DM Sans',sans-serif; overflow:hidden; }
+  
+  /* SCREEN SYSTEM */
+  #app { height:100dvh; display:flex; flex-direction:column; overflow:hidden; }
+  .screen { display:none; flex:1; flex-direction:column; overflow:hidden; }
+  .screen.active { display:flex; }
+  .scroll-area { flex:1; overflow-y:auto; padding:16px 16px calc(80px + var(--safe)); -webkit-overflow-scrolling:touch; }
+  .scroll-area::-webkit-scrollbar { display:none; }
+
+  /* TOPBAR */
+  .topbar { background:var(--navy2); padding:12px 16px; padding-top:calc(12px + env(safe-area-inset-top,0)); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+  .topbar-logo { display:flex; align-items:center; gap:10px; }
+  .logo-badge { width:32px; height:32px; background:var(--teal); border-radius:8px; display:flex; align-items:center; justify-content:center; font-family:'Syne',sans-serif; font-weight:900; font-size:16px; color:var(--navy); flex-shrink:0; }
+  .logo-text { font-family:'Syne',sans-serif; font-size:13px; font-weight:700; }
+  .logo-sub { font-size:9px; color:var(--teal); letter-spacing:1.5px; font-weight:600; }
+  .sync-btn { background:var(--teal); color:var(--navy); border:none; border-radius:20px; padding:6px 14px; font-size:11px; font-weight:700; font-family:'Syne',sans-serif; cursor:pointer; display:flex; align-items:center; gap:5px; transition:opacity 0.2s; }
+  .sync-btn.syncing { opacity:0.6; }
+  .sync-dot { width:6px; height:6px; border-radius:50%; background:var(--navy); animation:pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* BOTTOM NAV */
+  .bottom-nav { background:var(--navy2); border-top:1px solid var(--border); display:flex; padding:0 8px; padding-bottom:calc(8px + var(--safe)); flex-shrink:0; }
+  .nav-item { flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; padding:10px 4px; cursor:pointer; border:none; background:none; color:var(--muted); transition:color 0.15s; }
+  .nav-item.active { color:var(--teal); }
+  .nav-icon { font-size:20px; line-height:1; }
+  .nav-label { font-size:9px; font-weight:600; letter-spacing:0.5px; font-family:'Syne',sans-serif; }
+  .nav-badge { position:absolute; top:6px; right:6px; background:var(--red); color:#fff; border-radius:99px; font-size:8px; font-weight:700; padding:1px 4px; }
+
+  /* CARDS */
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; margin-bottom:12px; overflow:hidden; }
+  .card-header { padding:14px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .card-body { padding:14px 16px; }
+  .card-title { font-family:'Syne',sans-serif; font-weight:700; font-size:14px; }
+  .card-sub { font-size:11px; color:var(--muted); margin-top:2px; }
+
+  /* STAT ROW */
+  .stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+  .stat-box { background:var(--navy3); border-radius:12px; padding:14px; }
+  .stat-val { font-family:'Syne',sans-serif; font-weight:800; font-size:24px; }
+  .stat-lbl { font-size:10px; color:var(--muted); margin-top:2px; letter-spacing:0.5px; }
+
+  /* LIST ITEMS */
+  .list-item { display:flex; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); cursor:pointer; }
+  .list-item:last-child { border-bottom:none; }
+  .item-icon { width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+  .item-body { flex:1; min-width:0; }
+  .item-name { font-weight:600; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .item-sub { font-size:11px; color:var(--muted); margin-top:2px; }
+  .item-right { text-align:right; flex-shrink:0; }
+  .item-val { font-family:'Syne',sans-serif; font-weight:700; font-size:14px; }
+  .item-date { font-size:10px; color:var(--muted); margin-top:2px; }
+
+  /* BADGES */
+  .badge { display:inline-block; padding:2px 8px; border-radius:99px; font-size:10px; font-weight:700; font-family:'Syne',sans-serif; }
+  .badge-A { background:#00D46A22; color:var(--green); }
+  .badge-B { background:#FFB80022; color:var(--amber); }
+  .badge-C { background:#6B8DB522; color:var(--muted); }
+  .badge-pending { background:#9B7FFF22; color:var(--purple); }
+  .badge-synced { background:#00D46A22; color:var(--green); }
+
+  /* FORM ELEMENTS */
+  .form-group { margin-bottom:16px; }
+  .form-label { font-size:11px; color:var(--muted); margin-bottom:6px; display:block; letter-spacing:0.5px; font-weight:600; }
+  .form-input, .form-select, .form-textarea {
+    width:100%; background:var(--navy3); border:1px solid var(--border); border-radius:10px;
+    padding:12px 14px; color:var(--white); font-size:14px; font-family:'DM Sans',sans-serif;
+    outline:none; transition:border 0.15s; -webkit-appearance:none; appearance:none;
+  }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color:var(--teal); }
+  .form-textarea { resize:none; min-height:90px; }
+  .form-select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236B8DB5' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; padding-right:36px; }
+  .form-select option { background:var(--navy2); }
+
+  /* BUTTONS */
+  .btn { width:100%; padding:15px; border-radius:12px; border:none; font-family:'Syne',sans-serif; font-weight:700; font-size:14px; cursor:pointer; transition:opacity 0.15s, transform 0.1s; letter-spacing:0.5px; }
+  .btn:active { transform:scale(0.98); }
+  .btn-primary { background:var(--teal); color:var(--navy); }
+  .btn-secondary { background:var(--navy3); color:var(--white); border:1px solid var(--border); }
+  .btn-danger { background:var(--red); color:#fff; }
+  .btn:disabled { opacity:0.4; }
+
+  /* CHIPS */
+  .chip-row { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { padding:6px 12px; border-radius:99px; font-size:11px; font-weight:600; cursor:pointer; border:1px solid var(--border); background:var(--navy3); color:var(--muted); transition:all 0.15s; }
+  .chip.selected { background:var(--teal)22; border-color:var(--teal); color:var(--teal); }
+
+  /* SECTION TITLE */
+  .section-title { font-family:'Syne',sans-serif; font-weight:800; font-size:18px; margin-bottom:4px; }
+  .section-sub { font-size:12px; color:var(--muted); margin-bottom:16px; }
+
+  /* AI RESULT BOX */
+  .ai-box { background:linear-gradient(135deg,#00C9B115,#0B1F3A); border:1px solid var(--teal)44; border-radius:14px; padding:16px; margin-top:16px; }
+  .ai-tag { font-size:10px; color:var(--teal); font-weight:700; letter-spacing:1px; margin-bottom:10px; display:flex; align-items:center; gap:5px; }
+  .ai-date { font-family:'Syne',sans-serif; font-size:26px; font-weight:800; color:var(--white); }
+  .ai-obj { font-size:12px; color:var(--muted); margin-top:6px; line-height:1.5; }
+  .ai-points { margin-top:10px; }
+  .ai-point { font-size:12px; color:var(--white); padding:4px 0; display:flex; gap:6px; }
+  .ai-point::before { content:"→"; color:var(--teal); flex-shrink:0; }
+
+  /* PROGRESS BAR */
+  .prog-bar { height:5px; background:var(--border); border-radius:99px; overflow:hidden; margin-top:6px; }
+  .prog-fill { height:100%; border-radius:99px; transition:width 0.3s; }
+
+  /* TOAST */
+  #toast { position:fixed; bottom:calc(85px + var(--safe)); left:16px; right:16px; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px 16px; font-size:13px; font-weight:500; display:flex; align-items:center; gap:10px; z-index:999; transform:translateY(20px); opacity:0; transition:all 0.3s; pointer-events:none; }
+  #toast.show { transform:translateY(0); opacity:1; }
+  .toast-icon { font-size:18px; }
+
+  /* MODAL / DETAIL SHEET */
+  .sheet { position:fixed; inset:0; z-index:100; display:flex; flex-direction:column; justify-content:flex-end; pointer-events:none; }
+  .sheet-backdrop { position:absolute; inset:0; background:#00000088; opacity:0; transition:opacity 0.3s; }
+  .sheet-content { background:var(--navy2); border-radius:20px 20px 0 0; border-top:1px solid var(--border); padding:20px 16px; padding-bottom:calc(20px + var(--safe)); max-height:80dvh; overflow-y:auto; transform:translateY(100%); transition:transform 0.35s cubic-bezier(0.34,1.2,0.64,1); }
+  .sheet.open { pointer-events:all; }
+  .sheet.open .sheet-backdrop { opacity:1; }
+  .sheet.open .sheet-content { transform:translateY(0); }
+  .sheet-handle { width:36px; height:4px; background:var(--border); border-radius:99px; margin:0 auto 16px; }
+
+  /* EMPTY STATE */
+  .empty { text-align:center; padding:40px 20px; }
+  .empty-icon { font-size:40px; margin-bottom:12px; opacity:0.4; }
+  .empty-text { color:var(--muted); font-size:13px; }
+
+  /* OFFLINE BANNER */
+  #offline-banner { background:var(--amber); color:var(--navy); padding:6px 16px; font-size:11px; font-weight:700; text-align:center; display:none; font-family:'Syne',sans-serif; letter-spacing:0.5px; }
+  #offline-banner.show { display:block; }
+
+  /* VISIT HISTORY PILL */
+  .visit-pill { background:var(--navy3); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+  .visit-pill-top { display:flex; justify-content:space-between; align-items:center; }
+  .visit-pill-date { font-size:11px; color:var(--teal); font-weight:600; }
+  .visit-pill-comment { font-size:12px; color:var(--muted); margin-top:4px; line-height:1.4; }
+  .visit-pill-next { font-size:10px; color:var(--purple); margin-top:4px; }
+
+  /* FAB */
+  .fab { position:fixed; bottom:calc(76px + var(--safe)); right:16px; width:52px; height:52px; background:var(--teal); border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:24px; color:var(--navy); cursor:pointer; box-shadow:0 8px 24px var(--teal)55; border:none; font-weight:700; z-index:50; transition:transform 0.15s; }
+  .fab:active { transform:scale(0.93); }
+
+  /* AREA CARD */
+  .area-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:10px; }
+  .area-name { font-family:'Syne',sans-serif; font-weight:800; font-size:15px; margin-bottom:10px; }
+  .area-stats { display:flex; gap:8px; }
+  .area-stat { flex:1; background:var(--navy3); border-radius:8px; padding:8px; text-align:center; }
+  .area-stat-val { font-family:'Syne',sans-serif; font-weight:700; font-size:16px; }
+  .area-stat-lbl { font-size:9px; color:var(--muted); margin-top:2px; }
+
+  /* SPINNER */
+  .spinner { width:18px; height:18px; border:2px solid transparent; border-top:2px solid currentColor; border-radius:50%; animation:spin 0.7s linear infinite; display:inline-block; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  /* PENDING QUEUE */
+  .queue-item { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--border); }
+  .queue-item:last-child { border-bottom:none; }
+  .queue-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+
+
+
+</style>
+</head>
+<body>
+
+
+
+
+
+<div id="app">
+  <!-- OFFLINE BANNER -->
+  <div id="offline-banner">⚡ OFFLINE MODE — Data saved locally, will sync when online</div>
+
+  <!-- HEADER -->
+  <div class="topbar">
+    <div class="topbar-logo">
+      <div class="logo-badge">M</div>
+      <div>
+        <div class="logo-text">Metapharsic</div>
+        <div class="logo-sub">MR FIELD APP</div>
+      </div>
+    </div>
+    <button class="sync-btn" onclick="syncNow()" id="sync-btn">
+      <div class="sync-dot" id="sync-dot" style="display:none"></div>
+      ☁ Sync
+    </button>
+  </div>
+
+  <!-- SCREENS -->
+
+  <!-- DASHBOARD -->
+  <div class="screen active" id="screen-home">
+    <div class="scroll-area">
+      <div class="section-title">Good Morning, Abdul 👋</div>
+      <div class="section-sub" id="today-date">Friday, 20 March 2026</div>
+
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="stat-val" style="color:var(--teal)" id="stat-docs">5</div>
+          <div class="stat-lbl">DOCTORS</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" style="color:var(--purple)" id="stat-chem">4</div>
+          <div class="stat-lbl">CHEMISTS</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" style="color:var(--green)" id="stat-visits">0</div>
+          <div class="stat-lbl">VISITS TODAY</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" style="color:var(--amber)" id="stat-pending">0</div>
+          <div class="stat-lbl">PENDING SYNC</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Today's Route</div>
+            <div class="card-sub" id="route-sub">AI-prioritised visits</div>
+          </div>
+          <span class="badge badge-A">LIVE</span>
+        </div>
+        <div class="card-body" id="today-route"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Pending Sync Queue</div>
+          <span id="queue-count" class="badge badge-pending">0</span>
+        </div>
+        <div class="card-body" id="queue-list">
+          <div class="empty"><div class="empty-icon">✓</div><div class="empty-text">All data synced</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DOCTORS -->
+  <div class="screen" id="screen-doctors">
+    <div class="scroll-area">
+      <div class="section-title">Doctors</div>
+      <div class="section-sub" id="doc-sub">Hyderabad Territory</div>
+      <div id="doctor-list"></div>
+    </div>
+    <button class="fab" onclick="openAddDoctor()">+</button>
+  </div>
+
+  <!-- CHEMISTS -->
+  <div class="screen" id="screen-chemists">
+    <div class="scroll-area">
+      <div class="section-title">Chemists</div>
+      <div class="section-sub">Track orders & credit</div>
+      <div id="chemist-list"></div>
+    </div>
+    <button class="fab" onclick="openAddChemist()">+</button>
+  </div>
+
+  <!-- LOG VISIT -->
+  <div class="screen" id="screen-log">
+    <div class="scroll-area">
+      <div class="section-title">Log Visit</div>
+      <div class="section-sub">AI schedules next visit from your comment</div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label">VISIT DATE</label>
+            <input type="date" class="form-input" id="v-date">
+          </div>
+          <div class="form-group">
+            <label class="form-label">TYPE</label>
+            <select class="form-select" id="v-type" onchange="updateTargetList()">
+              <option value="doctor">Doctor</option>
+              <option value="chemist">Chemist</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">SELECT TARGET</label>
+            <select class="form-select" id="v-target"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">PRODUCTS DISCUSSED</label>
+            <div class="chip-row" id="product-chips"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">VISIT OUTCOME</label>
+            <select class="form-select" id="v-outcome">
+              <option value="positive">✓ Positive — Will prescribe/order</option>
+              <option value="neutral">→ Neutral — Follow up needed</option>
+              <option value="order_placed">📦 Order Placed</option>
+              <option value="sample_given">💊 Sample Given</option>
+              <option value="not_available">✗ Not Available</option>
+            </select>
+          </div>
+          <div id="order-field" class="form-group" style="display:none">
+            <label class="form-label">ORDER AMOUNT (₹)</label>
+            <input type="number" class="form-input" id="v-order" placeholder="e.g. 1840">
+          </div>
+          <div id="rx-field" class="form-group" style="display:none">
+            <label class="form-label">RX COUNT EXPECTED</label>
+            <input type="number" class="form-input" id="v-rx" placeholder="e.g. 12">
+          </div>
+          <div class="form-group">
+            <label class="form-label">YOUR COMMENT <span style="color:var(--teal)">→ AI reads this</span></label>
+            <textarea class="form-textarea" id="v-comment" placeholder="Describe how the visit went. What did they say? What's their interest? AI will use this to forecast the next visit date and strategy..."></textarea>
+          </div>
+          <button class="btn btn-primary" onclick="analyseAndSchedule()" id="ai-btn">⚡ Analyse with AI & Schedule</button>
+        </div>
+      </div>
+
+      <div id="ai-result" style="display:none" class="ai-box">
+        <div class="ai-tag">⚡ AI FORECAST</div>
+        <div class="ai-date" id="ai-next-date">—</div>
+        <div class="ai-obj" id="ai-objective">—</div>
+        <div class="ai-points" id="ai-points"></div>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button class="btn btn-primary" style="flex:1" onclick="confirmVisit()">✓ Save & Sync</button>
+          <button class="btn btn-secondary" style="flex:0;width:44px;padding:0" onclick="document.getElementById('ai-result').style.display='none'">✗</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TERRITORY -->
+  <div class="screen" id="screen-territory">
+    <div class="scroll-area">
+      <div class="section-title">Territory</div>
+      <div class="section-sub">Nacharam-Uppal Zone</div>
+      <div id="territory-list"></div>
+
+      <div class="card" style="margin-top:4px">
+        <div class="card-header"><div class="card-title">Google Sheets Setup</div></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label">APPS SCRIPT URL (paste here)</label>
+            <input type="url" class="form-input" id="sheets-url" placeholder="https://script.google.com/macros/s/..." oninput="saveSheetUrl()" style="font-size:11px">
+          </div>
+          <div style="background:var(--navy3);border-radius:10px;padding:12px;font-size:11px;color:var(--muted);line-height:1.7">
+            <b style="color:var(--white)">Setup steps:</b><br>
+            1. Open Google Sheets → Extensions → Apps Script<br>
+            2. Paste the script from the instructions below<br>
+            3. Deploy → Web App → Anyone → Copy URL<br>
+            4. Paste URL above and tap Save<br>
+            <br><b style="color:var(--teal)">Sheets created automatically:</b> Doctors, Chemists, Visits, Schedule, Sales
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <button class="nav-item active" onclick="showScreen('home',this)">
+      <div class="nav-icon">⬡</div>
+      <div class="nav-label">HOME</div>
+    </button>
+    <button class="nav-item" onclick="showScreen('doctors',this)">
+      <div class="nav-icon">⚕</div>
+      <div class="nav-label">DOCTORS</div>
+    </button>
+    <button class="nav-item" onclick="showScreen('chemists',this)">
+      <div class="nav-icon">⊕</div>
+      <div class="nav-label">CHEMISTS</div>
+    </button>
+    <button class="nav-item" onclick="showScreen('log',this)">
+      <div class="nav-icon" style="font-size:26px;color:var(--teal)">✎</div>
+      <div class="nav-label" style="color:var(--teal)">LOG</div>
+    </button>
+    <button class="nav-item" onclick="showScreen('territory',this)">
+      <div class="nav-icon">◈</div>
+      <div class="nav-label">ZONE</div>
+    </button>
+  </div>
+</div>
+
+<!-- DETAIL SHEET (Doctor/Chemist) -->
+<div class="sheet" id="detail-sheet">
+  <div class="sheet-backdrop" onclick="closeSheet()"></div>
+  <div class="sheet-content">
+    <div class="sheet-handle"></div>
+    <div id="sheet-body"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"><span class="toast-icon" id="toast-icon">✓</span><span id="toast-msg">Done</span></div>
+
+
+
+
+
+<script>
+
+
+
+
+// ─── STATE ────────────────────────────────────────────────────────────
+const DB = {
+  doctors: JSON.parse(localStorage.getItem('mf_doctors') || JSON.stringify([
+    { id:"D001", name:"Dr. Ramesh Rao", specialty:"General Physician", area:"Nacharam", phone:"9876543210", tier:"A", lastVisit:"2026-03-15", totalRx:320, notes:"Prefers morning visits" },
+    { id:"D002", name:"Dr. Sunita Verma", specialty:"Gastroenterologist", area:"Nacharam", phone:"9876543211", tier:"A", lastVisit:"2026-03-18", totalRx:580, notes:"Very receptive, interested in Metapharzole" },
+    { id:"D003", name:"Dr. Prasad Kumar", specialty:"Orthopedic", area:"Uppal", phone:"9876543212", tier:"B", lastVisit:"2026-03-10", totalRx:210, notes:"Pain management focus" },
+    { id:"D004", name:"Dr. Meena Shah", specialty:"General Physician", area:"Nacharam", phone:"9876543213", tier:"B", lastVisit:"2026-03-12", totalRx:150, notes:"" },
+    { id:"D005", name:"Dr. Arjun Nair", specialty:"Internal Medicine", area:"Habsiguda", phone:"9876543214", tier:"C", lastVisit:"2026-02-28", totalRx:90, notes:"New contact" },
+  ])),
+  chemists: JSON.parse(localStorage.getItem('mf_chemists') || JSON.stringify([
+    { id:"C001", name:"Sri Balaji Medical", area:"Nacharam", phone:"9111222333", owner:"Balaji Reddy", tier:"A", creditLimit:5000, outstanding:1200, lastOrder:"2026-03-17", monthlySales:18400 },
+    { id:"C002", name:"Apollo Pharmacy", area:"Nacharam", phone:"9111222334", owner:"Chain Store", tier:"A", creditLimit:15000, outstanding:0, lastOrder:"2026-03-19", monthlySales:32000 },
+    { id:"C003", name:"Ravi Drug House", area:"Uppal", phone:"9111222335", owner:"Ravi Shankar", tier:"B", creditLimit:3000, outstanding:2800, lastOrder:"2026-03-10", monthlySales:9200 },
+    { id:"C004", name:"Sai Medicals", area:"Nacharam", phone:"9111222336", owner:"Sai Kumar", tier:"B", creditLimit:4000, outstanding:400, lastOrder:"2026-03-16", monthlySales:11500 },
+  ])),
+  visits: JSON.parse(localStorage.getItem('mf_visits') || '[]'),
+  queue: JSON.parse(localStorage.getItem('mf_queue') || '[]'),
+  sheetsUrl: localStorage.getItem('mf_sheets_url') || '',
+  selectedProducts: [],
+  currentAI: null,
+};
+
+const PRODUCTS = ["Metapharzole (PPI)","Methaparac 650","Methaflam","Methacox","Methamox","Methaclav 625","Methazol","Methaspas","Metharab"];
+const AREAS = ["Nacharam","Uppal","Habsiguda","LB Nagar","ECIL","Mallapur"];
+
+function save(key, val) { localStorage.setItem('mf_'+key, JSON.stringify(val)); }
+
+// ─── INIT ─────────────────────────────────────────────────────────────
+window.addEventListener('load', () => {
+  const now = new Date();
+  document.getElementById('today-date').textContent = now.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('v-date').value = now.toISOString().split('T')[0];
+  if (DB.sheetsUrl) document.getElementById('sheets-url').value = DB.sheetsUrl;
+  buildProductChips();
+  renderAll();
+  updateOutcomeFields();
+  document.getElementById('v-outcome').addEventListener('change', updateOutcomeFields);
+  checkOnline();
+  setInterval(checkOnline, 5000);
+});
+
+function checkOnline() {
+  const offline = !navigator.onLine;
+  document.getElementById('offline-banner').classList.toggle('show', offline);
+  if (!offline && DB.queue.length > 0) syncNow();
+}
+window.addEventListener('online', checkOnline);
+
+// ─── SCREEN NAV ───────────────────────────────────────────────────────
+function showScreen(id, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  renderAll();
+}
+
+// ─── RENDER ───────────────────────────────────────────────────────────
+function renderAll() {
+  renderStats();
+  renderRoute();
+  renderDoctors();
+  renderChemists();
+  renderTerritory();
+  renderQueue();
+}
+
+function renderStats() {
+  document.getElementById('stat-docs').textContent = DB.doctors.length;
+  document.getElementById('stat-chem').textContent = DB.chemists.length;
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('stat-visits').textContent = DB.visits.filter(v=>v.date===today).length;
+  document.getElementById('stat-pending').textContent = DB.queue.length;
+  document.getElementById('queue-count').textContent = DB.queue.length;
+}
+
+function renderRoute() {
+  const tierOrder = {A:1,B:2,C:3};
+  const all = [
+    ...DB.doctors.map(d=>({...d,type:'doctor'})),
+    ...DB.chemists.map(c=>({...c,type:'chemist'}))
+  ].sort((a,b)=>tierOrder[a.tier]-tierOrder[b.tier]);
+  const top = all.slice(0,6);
+  const el = document.getElementById('today-route');
+  if(!top.length){el.innerHTML='<div class="empty"><div class="empty-text">No contacts yet</div></div>';return;}
+  el.innerHTML = top.map(t=>`
+    <div class="list-item" onclick="openDetail('${t.type}','${t.id}')">
+      <div class="item-icon" style="background:${t.type==='doctor'?'#00C9B122':'#9B7FFF22'}">${t.type==='doctor'?'⚕':'⊕'}</div>
+      <div class="item-body">
+        <div class="item-name">${t.name}</div>
+        <div class="item-sub">${t.area} · ${t.specialty||t.owner||''}</div>
+      </div>
+      <div class="item-right">
+        <span class="badge badge-${t.tier}">${t.tier}</span>
+        <div class="item-date">${t.lastVisit||t.lastOrder||'—'}</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderDoctors() {
+  const el = document.getElementById('doctor-list');
+  if(!el) return;
+  if(!DB.doctors.length){el.innerHTML='<div class="empty"><div class="empty-icon">⚕</div><div class="empty-text">No doctors added yet.<br>Tap + to add your first doctor.</div></div>';return;}
+  el.innerHTML = DB.doctors.map(d=>`
+    <div class="card" onclick="openDetail('doctor','${d.id}')">
+      <div class="card-body">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="item-icon" style="background:#00C9B122;font-size:20px">⚕</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.name}</div>
+            <div style="font-size:12px;color:var(--muted)">${d.specialty} · ${d.area}</div>
+          </div>
+          <span class="badge badge-${d.tier}">${d.tier}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
+          <div><div style="font-size:10px;color:var(--muted)">TOTAL RX</div><div style="font-weight:700;color:var(--green)">${d.totalRx||0}</div></div>
+          <div><div style="font-size:10px;color:var(--muted)">LAST VISIT</div><div style="font-size:12px;color:var(--teal)">${d.lastVisit||'—'}</div></div>
+          <div><div style="font-size:10px;color:var(--muted)">PHONE</div><div style="font-size:12px">${d.phone||'—'}</div></div>
+        </div>
+      </div>
+    </div>`).join('');
+  document.getElementById('doc-sub').textContent = `${DB.doctors.length} doctors · ${[...new Set(DB.doctors.map(d=>d.area))].join(', ')}`;
+}
+
+function renderChemists() {
+  const el = document.getElementById('chemist-list');
+  if(!el) return;
+  if(!DB.chemists.length){el.innerHTML='<div class="empty"><div class="empty-icon">⊕</div><div class="empty-text">No chemists added yet.</div></div>';return;}
+  el.innerHTML = DB.chemists.map(c=>{
+    const risk = c.creditLimit > 0 ? c.outstanding/c.creditLimit : 0;
+    const riskColor = risk>0.7?'var(--red)':risk>0.4?'var(--amber)':'var(--green)';
+    const riskLabel = risk>0.7?'HIGH':risk>0.4?'MED':'LOW';
+    return `
+    <div class="card" onclick="openDetail('chemist','${c.id}')">
+      <div class="card-body">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="item-icon" style="background:#9B7FFF22;font-size:20px">⊕</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.name}</div>
+            <div style="font-size:12px;color:var(--muted)">${c.owner} · ${c.area}</div>
+          </div>
+          <span class="badge badge-${c.tier}">${c.tier}</span>
+        </div>
+        <div style="margin-top:12px">
+          <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px">
+            <span style="color:var(--muted)">Credit: ₹${c.outstanding} / ₹${c.creditLimit}</span>
+            <span style="color:${riskColor};font-weight:700">${riskLabel} RISK</span>
+          </div>
+          <div class="prog-bar"><div class="prog-fill" style="width:${Math.min(risk*100,100)}%;background:${riskColor}"></div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
+          <div><div style="font-size:10px;color:var(--muted)">MONTHLY SALES</div><div style="font-weight:700;color:var(--green)">₹${c.monthlySales.toLocaleString()}</div></div>
+          <div style="text-align:right"><div style="font-size:10px;color:var(--muted)">LAST ORDER</div><div style="font-size:12px;color:var(--purple)">${c.lastOrder||'—'}</div></div>
+        </div>
+      </div>
+    </div>`;}).join('');
+}
+
+function renderTerritory() {
+  const el = document.getElementById('territory-list');
+  if(!el) return;
+  const areas = [...new Set([...DB.doctors.map(d=>d.area),...DB.chemists.map(c=>c.area)])];
+  if(!areas.length){el.innerHTML='<div class="empty"><div class="empty-text">Add doctors & chemists to see territory</div></div>';return;}
+  el.innerHTML = areas.map(area=>{
+    const docs = DB.doctors.filter(d=>d.area===area);
+    const chems = DB.chemists.filter(c=>c.area===area);
+    const totalRx = docs.reduce((s,d)=>s+(d.totalRx||0),0);
+    const totalSales = chems.reduce((s,c)=>s+(c.monthlySales||0),0);
+    return `<div class="area-card">
+      <div class="area-name">📍 ${area}</div>
+      <div class="area-stats">
+        <div class="area-stat"><div class="area-stat-val" style="color:var(--teal)">${docs.length}</div><div class="area-stat-lbl">DOCTORS</div></div>
+        <div class="area-stat"><div class="area-stat-val" style="color:var(--purple)">${chems.length}</div><div class="area-stat-lbl">CHEMISTS</div></div>
+        <div class="area-stat"><div class="area-stat-val" style="color:var(--green)">${totalRx}</div><div class="area-stat-lbl">TOTAL RX</div></div>
+        <div class="area-stat"><div class="area-stat-val" style="color:var(--amber);font-size:13px">₹${(totalSales/1000).toFixed(0)}k</div><div class="area-stat-lbl">SALES</div></div>
+      </div>
+      <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:5px">
+        ${docs.map(d=>`<span style="background:var(--teal)11;color:var(--teal);font-size:10px;padding:3px 8px;border-radius:99px">⚕ ${d.name.split(' ').slice(0,2).join(' ')}</span>`).join('')}
+        ${chems.map(c=>`<span style="background:var(--purple)11;color:var(--purple);font-size:10px;padding:3px 8px;border-radius:99px">⊕ ${c.name}</span>`).join('')}
+      </div>
+    </div>`;}).join('');
+}
+
+function renderQueue() {
+  const el = document.getElementById('queue-list');
+  if(!DB.queue.length){el.innerHTML='<div class="empty"><div class="empty-icon">✓</div><div class="empty-text">All data synced</div></div>';return;}
+  el.innerHTML = DB.queue.slice(-5).reverse().map(q=>`
+    <div class="queue-item">
+      <div class="queue-dot" style="background:var(--amber)"></div>
+      <div style="flex:1;font-size:12px">${q.type} · ${q.name||q.id}</div>
+      <span class="badge badge-pending">PENDING</span>
+    </div>`).join('');
+}
+
+// ─── PRODUCT CHIPS ────────────────────────────────────────────────────
+function buildProductChips() {
+  const el = document.getElementById('product-chips');
+  el.innerHTML = PRODUCTS.map(p=>`<div class="chip" onclick="toggleProduct(this,'${p}')">${p}</div>`).join('');
+}
+function toggleProduct(el, p) {
+  el.classList.toggle('selected');
+  if(el.classList.contains('selected')) DB.selectedProducts.push(p);
+  else DB.selectedProducts = DB.selectedProducts.filter(x=>x!==p);
+}
+
+// ─── TARGET LIST ──────────────────────────────────────────────────────
+function updateTargetList() {
+  const type = document.getElementById('v-type').value;
+  const list = type==='doctor' ? DB.doctors : DB.chemists;
+  document.getElementById('v-target').innerHTML = list.map(t=>`<option value="${t.id}">${t.name} · ${t.area} (${t.tier})</option>`).join('');
+  document.getElementById('rx-field').style.display = type==='doctor'?'block':'none';
+  document.getElementById('order-field').style.display = type==='chemist'?'block':'none';
+}
+
+function updateOutcomeFields() {
+  const outcome = document.getElementById('v-outcome').value;
+  document.getElementById('order-field').style.display = outcome==='order_placed'?'block':'none';
+  document.getElementById('rx-field').style.display = (outcome==='positive'&&document.getElementById('v-type').value==='doctor')?'block':'none';
+}
+
+// ─── AI SCHEDULE ──────────────────────────────────────────────────────
+async function analyseAndSchedule() {
+  const comment = document.getElementById('v-comment').value.trim();
+  const targetId = document.getElementById('v-target').value;
+  const type = document.getElementById('v-type').value;
+  if(!targetId){showToast('Select a target first','warn');return;}
+  if(!comment){showToast('Write a visit comment first','warn');return;}
+
+  const target = type==='doctor' ? DB.doctors.find(d=>d.id===targetId) : DB.chemists.find(c=>c.id===targetId);
+  const btn = document.getElementById('ai-btn');
+  btn.innerHTML='<span class="spinner"></span> AI is thinking...';
+  btn.disabled=true;
+
+  const today = new Date().toISOString().split('T')[0];
+  const prompt = `You are an AI for Metapharsic Lifesciences pharma company, Hyderabad.
+Target: ${type} - ${target.name}, Tier ${target.tier}, Area: ${target.area}
+MR visit comment: "${comment}"
+Products discussed: ${DB.selectedProducts.join(', ')||'Not specified'}
+Today: ${today}
+
+Tier rules: A=weekly(7 days), B=fortnightly(14 days), C=monthly(30 days).
+
+Based on the comment, forecast:
+1. Best next visit date
+2. Visit objective (1 short sentence, max 15 words)
+3. 2 action points for next visit (each max 12 words)
+
+RESPOND ONLY as JSON, no extra text:
+{"nextDate":"YYYY-MM-DD","objective":"...","points":["...","..."]}`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:300,messages:[{role:"user",content:prompt}]})
+    });
+    const data = await res.json();
+    const text = data.content?.find(b=>b.type==="text")?.text||"{}";
+    const clean = text.replace(/```json|```/g,"").trim();
+    const result = JSON.parse(clean);
+    DB.currentAI = result;
+
+    document.getElementById('ai-next-date').textContent = result.nextDate||'—';
+    document.getElementById('ai-objective').textContent = result.objective||'—';
+    document.getElementById('ai-points').innerHTML = (result.points||[]).map(p=>`<div class="ai-point">${p}</div>`).join('');
+    document.getElementById('ai-result').style.display='block';
+    document.getElementById('ai-result').scrollIntoView({behavior:'smooth',block:'nearest'});
+  } catch(e) {
+    showToast('AI unavailable — visit saved offline','warn');
+    DB.currentAI = { nextDate: getDefaultNextDate(target.tier), objective:'Follow up on previous visit', points:[] };
+    document.getElementById('ai-next-date').textContent = DB.currentAI.nextDate;
+    document.getElementById('ai-objective').textContent = DB.currentAI.objective;
+    document.getElementById('ai-result').style.display='block';
+  }
+  btn.innerHTML='⚡ Analyse with AI & Schedule';
+  btn.disabled=false;
+}
+
+function getDefaultNextDate(tier) {
+  const days = tier==='A'?7:tier==='B'?14:30;
+  const d = new Date(); d.setDate(d.getDate()+days);
+  return d.toISOString().split('T')[0];
+}
+
+function confirmVisit() {
+  const targetId = document.getElementById('v-target').value;
+  const type = document.getElementById('v-type').value;
+  const date = document.getElementById('v-date').value;
+  const comment = document.getElementById('v-comment').value;
+  const outcome = document.getElementById('v-outcome').value;
+  const order = parseFloat(document.getElementById('v-order').value)||0;
+  const rx = parseInt(document.getElementById('v-rx').value)||0;
+  const target = type==='doctor' ? DB.doctors.find(d=>d.id===targetId) : DB.chemists.find(c=>c.id===targetId);
+
+  const visit = {
+    id:'V'+Date.now(), mrId:'MR001', targetId, targetType:type, targetName:target?.name,
+    date, comment, outcome, products:DB.selectedProducts.join(','),
+    orderAmount:order, rxCount:rx,
+    aiNextDate:DB.currentAI?.nextDate, aiObjective:DB.currentAI?.objective,
+    timestamp:new Date().toISOString(), synced:false
+  };
+
+  DB.visits.push(visit); save('visits', DB.visits);
+
+  // Update target stats
+  if(type==='doctor'){
+    const doc = DB.doctors.find(d=>d.id===targetId);
+    if(doc){ doc.lastVisit=date; doc.totalRx=(doc.totalRx||0)+rx; save('doctors',DB.doctors); }
+  } else {
+    const chem = DB.chemists.find(c=>c.id===targetId);
+    if(chem){ chem.lastOrder=date; chem.monthlySales=(chem.monthlySales||0)+order; save('chemists',DB.chemists); }
+  }
+
+  // Queue for sync
+  DB.queue.push({type:'visit', id:visit.id, name:target?.name, data:visit});
+  save('queue', DB.queue);
+
+  // Schedule entry
+  if(DB.currentAI?.nextDate){
+    const sched = { id:'S'+Date.now(), visitId:visit.id, targetId, targetType:type, targetName:target?.name, nextDate:DB.currentAI.nextDate, objective:DB.currentAI.objective, createdAt:new Date().toISOString() };
+    DB.queue.push({type:'schedule', id:sched.id, name:target?.name, data:sched});
+    save('queue', DB.queue);
+  }
+
+  // Reset form
+  document.getElementById('v-comment').value='';
+  document.getElementById('v-order').value='';
+  document.getElementById('v-rx').value='';
+  document.getElementById('ai-result').style.display='none';
+  document.querySelectorAll('.chip.selected').forEach(c=>c.classList.remove('selected'));
+  DB.selectedProducts=[];
+  DB.currentAI=null;
+
+  renderAll();
+  showToast('Visit saved! Syncing to Sheets...','success');
+
+  if(navigator.onLine) syncNow();
+}
+
+// ─── DETAIL SHEET ─────────────────────────────────────────────────────
+function openDetail(type, id) {
+  const target = type==='doctor' ? DB.doctors.find(d=>d.id===id) : DB.chemists.find(c=>c.id===id);
+  if(!target) return;
+  const visits = DB.visits.filter(v=>v.targetId===id).reverse();
+
+  let html = `<div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+    <div class="item-icon" style="background:${type==='doctor'?'#00C9B122':'#9B7FFF22'};font-size:24px;width:52px;height:52px">${type==='doctor'?'⚕':'⊕'}</div>
+    <div><div style="font-family:Syne,sans-serif;font-weight:800;font-size:18px">${target.name}</div>
+    <div style="color:var(--muted);font-size:12px">${target.specialty||target.owner||''} · ${target.area}</div></div>
+  </div>`;
+
+  if(type==='doctor'){
+    html+=`<div class="stat-grid" style="margin-bottom:16px">
+      <div class="stat-box"><div class="stat-val" style="color:var(--green)">${target.totalRx||0}</div><div class="stat-lbl">TOTAL RX</div></div>
+      <div class="stat-box"><div class="stat-val" style="color:var(--teal);font-size:18px">${target.lastVisit||'—'}</div><div class="stat-lbl">LAST VISIT</div></div>
+    </div>`;
+  } else {
+    const risk = target.creditLimit>0?target.outstanding/target.creditLimit:0;
+    const riskColor = risk>0.7?'var(--red)':risk>0.4?'var(--amber)':'var(--green)';
+    html+=`<div class="stat-grid" style="margin-bottom:16px">
+      <div class="stat-box"><div class="stat-val" style="color:var(--green);font-size:18px">₹${target.monthlySales?.toLocaleString()||0}</div><div class="stat-lbl">MONTHLY SALES</div></div>
+      <div class="stat-box"><div class="stat-val" style="color:${riskColor};font-size:18px">₹${target.outstanding||0}</div><div class="stat-lbl">OUTSTANDING</div></div>
+    </div>`;
+  }
+
+  html+=`<div style="background:var(--navy3);border-radius:10px;padding:12px;margin-bottom:16px;font-size:12px">
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="color:var(--muted)">Phone</span><span>${target.phone||'—'}</span></div>
+    <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Tier</span><span class="badge badge-${target.tier}">${target.tier}</span></div>
+    ${target.notes?`<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);color:var(--muted);font-size:11px">📝 ${target.notes}</div>`:''}
+  </div>`;
+
+  html+=`<div style="font-family:Syne,sans-serif;font-weight:700;font-size:13px;margin-bottom:10px">VISIT HISTORY (${visits.length})</div>`;
+  if(!visits.length){
+    html+=`<div class="empty"><div class="empty-text">No visits logged yet</div></div>`;
+  } else {
+    html+=visits.map(v=>`<div class="visit-pill">
+      <div class="visit-pill-top">
+        <span style="font-weight:600;font-size:12px">${v.date}</span>
+        <span class="badge ${v.outcome==='positive'?'badge-A':v.outcome==='order_placed'?'badge-synced':'badge-pending'}">${v.outcome?.replace('_',' ')||'visit'}</span>
+      </div>
+      <div class="visit-pill-comment">${v.comment||'—'}</div>
+      ${v.aiNextDate?`<div class="visit-pill-next">⚡ AI next visit: ${v.aiNextDate} — ${v.aiObjective||''}</div>`:''}
+      ${v.products?`<div style="font-size:10px;color:var(--muted);margin-top:4px">💊 ${v.products}</div>`:''}
+    </div>`).join('');
+  }
+
+  html+=`<button class="btn btn-primary" style="margin-top:16px" onclick="closeSheet();document.getElementById('v-type').value='${type}';updateTargetList();document.getElementById('v-target').value='${id}';showScreen('log',document.querySelectorAll('.nav-item')[3])">+ Log New Visit</button>`;
+
+  document.getElementById('sheet-body').innerHTML = html;
+  document.getElementById('detail-sheet').classList.add('open');
+}
+
+function closeSheet() { document.getElementById('detail-sheet').classList.remove('open'); }
+
+// ─── ADD DOCTOR / CHEMIST ─────────────────────────────────────────────
+function openAddDoctor() {
+  document.getElementById('sheet-body').innerHTML = `
+    <div style="font-family:Syne,sans-serif;font-weight:800;font-size:18px;margin-bottom:16px">Add Doctor</div>
+    <div class="form-group"><label class="form-label">DOCTOR NAME</label><input class="form-input" id="nd-name" placeholder="Dr. Full Name"></div>
+    <div class="form-group"><label class="form-label">SPECIALTY</label>
+      <select class="form-select" id="nd-spec">
+        <option>General Physician</option><option>Gastroenterologist</option><option>Orthopedic</option>
+        <option>Internal Medicine</option><option>Cardiologist</option><option>Diabetologist</option><option>Other</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">AREA</label>
+      <select class="form-select" id="nd-area">${AREAS.map(a=>`<option>${a}</option>`).join('')}<option>Other</option></select>
+    </div>
+    <div class="form-group"><label class="form-label">PHONE</label><input class="form-input" id="nd-phone" type="tel" placeholder="10-digit number"></div>
+    <div class="form-group"><label class="form-label">TIER</label>
+      <select class="form-select" id="nd-tier">
+        <option value="A">A — Weekly visit</option>
+        <option value="B" selected>B — Fortnightly visit</option>
+        <option value="C">C — Monthly visit</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">NOTES</label><input class="form-input" id="nd-notes" placeholder="Any special notes..."></div>
+    <button class="btn btn-primary" onclick="saveDoctor()">Save Doctor</button>`;
+  document.getElementById('detail-sheet').classList.add('open');
+}
+
+function saveDoctor() {
+  const name = document.getElementById('nd-name').value.trim();
+  if(!name){showToast('Enter doctor name','warn');return;}
+  const doc = {
+    id:'D'+Date.now(), name, specialty:document.getElementById('nd-spec').value,
+    area:document.getElementById('nd-area').value, phone:document.getElementById('nd-phone').value,
+    tier:document.getElementById('nd-tier').value, notes:document.getElementById('nd-notes').value,
+    totalRx:0, lastVisit:'', addedAt:new Date().toISOString()
+  };
+  DB.doctors.push(doc); save('doctors',DB.doctors);
+  DB.queue.push({type:'doctor',id:doc.id,name:doc.name,data:doc}); save('queue',DB.queue);
+  closeSheet(); renderAll(); showToast(`${name} added`,'success');
+  if(navigator.onLine) syncNow();
+}
+
+function openAddChemist() {
+  document.getElementById('sheet-body').innerHTML = `
+    <div style="font-family:Syne,sans-serif;font-weight:800;font-size:18px;margin-bottom:16px">Add Chemist</div>
+    <div class="form-group"><label class="form-label">SHOP NAME</label><input class="form-input" id="nc-name" placeholder="Shop name"></div>
+    <div class="form-group"><label class="form-label">OWNER NAME</label><input class="form-input" id="nc-owner" placeholder="Owner's name"></div>
+    <div class="form-group"><label class="form-label">AREA</label>
+      <select class="form-select" id="nc-area">${AREAS.map(a=>`<option>${a}</option>`).join('')}<option>Other</option></select>
+    </div>
+    <div class="form-group"><label class="form-label">PHONE</label><input class="form-input" id="nc-phone" type="tel" placeholder="10-digit number"></div>
+    <div class="form-group"><label class="form-label">CREDIT LIMIT (₹)</label><input class="form-input" id="nc-credit" type="number" placeholder="e.g. 5000"></div>
+    <div class="form-group"><label class="form-label">TIER</label>
+      <select class="form-select" id="nc-tier">
+        <option value="A">A — High volume</option>
+        <option value="B" selected>B — Medium volume</option>
+        <option value="C">C — Low volume</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" onclick="saveChemist()">Save Chemist</button>`;
+  document.getElementById('detail-sheet').classList.add('open');
+}
+
+function saveChemist() {
+  const name = document.getElementById('nc-name').value.trim();
+  if(!name){showToast('Enter shop name','warn');return;}
+  const chem = {
+    id:'C'+Date.now(), name, owner:document.getElementById('nc-owner').value,
+    area:document.getElementById('nc-area').value, phone:document.getElementById('nc-phone').value,
+    creditLimit:parseFloat(document.getElementById('nc-credit').value)||0,
+    tier:document.getElementById('nc-tier').value,
+    outstanding:0, monthlySales:0, lastOrder:'', addedAt:new Date().toISOString()
+  };
+  DB.chemists.push(chem); save('chemists',DB.chemists);
+  DB.queue.push({type:'chemist',id:chem.id,name:chem.name,data:chem}); save('queue',DB.queue);
+  closeSheet(); renderAll(); showToast(`${name} added`,'success');
+  if(navigator.onLine) syncNow();
+}
+
+// ─── GOOGLE SHEETS SYNC ───────────────────────────────────────────────
+function saveSheetUrl() {
+  const url = document.getElementById('sheets-url').value.trim();
+  DB.sheetsUrl = url;
+  localStorage.setItem('mf_sheets_url', url);
+}
+
+async function syncNow() {
+  if(!DB.sheetsUrl){ showToast('Add Google Sheets URL in Zone tab','warn'); return; }
+  if(!navigator.onLine){ showToast('Offline — will sync when connected','warn'); return; }
+  if(!DB.queue.length){ showToast('Everything is synced ✓','success'); return; }
+
+  const btn = document.getElementById('sync-btn');
+  btn.classList.add('syncing');
+  document.getElementById('sync-dot').style.display='block';
+  btn.innerHTML='<div class="sync-dot" style="display:block"></div> Syncing...';
+
+  const synced = [];
+  for(const item of DB.queue){
+    try {
+      await fetch(DB.sheetsUrl,{
+        method:'POST', mode:'no-cors',
+        body:JSON.stringify({action:'append', sheet:item.type, row:flattenObj(item.data)}),
+        headers:{'Content-Type':'application/json'}
+      });
+      synced.push(item.id);
+    } catch(e){ break; }
+  }
+
+  if(synced.length){
+    DB.queue = DB.queue.filter(q=>!synced.includes(q.id));
+    save('queue', DB.queue);
+    DB.visits.forEach(v=>{ if(synced.includes(v.id)) v.synced=true; });
+    save('visits', DB.visits);
+  }
+
+  btn.innerHTML='☁ Sync';
+  btn.classList.remove('syncing');
+  document.getElementById('sync-dot').style.display='none';
+  renderAll();
+  if(synced.length) showToast(`${synced.length} records synced to Google Sheets ✓`,'success');
+}
+
+function flattenObj(obj) {
+  return Object.fromEntries(Object.entries(obj).map(([k,v])=>[k, typeof v==='object'?JSON.stringify(v):v]));
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────────
+function showToast(msg, type='success') {
+  const icons = {success:'✓',warn:'⚠',error:'✗'};
+  const colors = {success:'var(--green)',warn:'var(--amber)',error:'var(--red)'};
+  const t = document.getElementById('toast');
+  document.getElementById('toast-icon').textContent = icons[type]||'ℹ';
+  document.getElementById('toast-icon').style.color = colors[type]||'var(--teal)';
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+// ─── INIT TARGET LIST ─────────────────────────────────────────────────
+updateTargetList();
+
+
+
+
+</script>
+<script>
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+</script>
+</body>
+</html>
